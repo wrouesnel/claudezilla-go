@@ -1,7 +1,25 @@
 # Changelog
 
 **Project:** claudezilla-go (a diverging fork of Claudezilla; entries from v0.7.7 down are upstream's)
-**Current Version:** 0.7.7.6
+**Current Version:** 0.7.7.7
+
+## v0.7.7.7 (2026-12-23)
+
+Releases on GitHub.
+
+- Each release has an archive for Linux and macOS (amd64 and arm64) with prebuilt binaries, the
+  installers and the Mozilla-signed XPI, so installing no longer needs Go. The installers use the
+  archive's binaries, and refuse an archive built for another platform. Windows gets a zip of the
+  binaries (there's no Windows installer yet). `SHA256SUMS` covers every file.
+- Releases are reproducible. `scripts/release.py` builds them from `git archive` of the tagged
+  commit, with deterministic archives and `go build -trimpath -buildvcs=false`, and checks that the
+  signed XPI holds exactly the tagged `extension/`. After each release is published, GitHub
+  Actions rebuilds it from the tag with the same Go version and compares every file.
+- CI on GitHub runs gofmt, the Go and extension tests (Go 1.23 and the current release), the
+  cross-compiles, and checks that the XPI build is reproducible.
+- `make release` runs the tests, signs the XPI (once per version) and builds the release in
+  `dist/release/<version>/`.
+- No changes to the extension, host or MCP server.
 
 ## v0.7.7.6 (2026-11-16)
 

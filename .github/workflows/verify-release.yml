@@ -1,0 +1,40 @@
+# Rebuilds a published release from its tag and checks that every archive
+# matches: the binaries come from that commit, built as recorded in RELEASE,
+# and the signed XPI holds exactly the tagged extension/.
+name: Verify release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to verify, e.g. v0.7.7.7
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag }}
+          persist-credentials: false
+      - name: Download release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/assets"
+      - name: Go version the release was built with
+        id: go
+        run: echo "version=$(python3 -I scripts/release.py go-version "$RUNNER_TEMP/assets")" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version: ${{ steps.go.outputs.version }}
+          cache: false
+      - name: Rebuild and compare
+        run: python3 -I scripts/release.py verify "$RUNNER_TEMP/assets"

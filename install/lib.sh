@@ -21,6 +21,14 @@ CURRENT="$BASE/current"
 # Build the binaries (needs Go), or use prebuilt ones in $CLAUDEZILLA_BIN_DIR.
 build_binaries() {
   BIN_SRC="${CLAUDEZILLA_BIN_DIR:-}"
+  if [[ -z "$BIN_SRC" && -f "$SRC/RELEASE" ]]; then
+    BIN_SRC="$SRC/bin"   # unpacked release archive: prebuilt for this platform
+    local want have
+    want="$(sed -n 's/^platform=//p' "$SRC/RELEASE")"
+    have="$(uname -s | tr A-Z a-z)/$(uname -m | sed 's/^x86_64$/amd64/; s/^aarch64$/arm64/')"
+    [[ "$want" == "$have" ]] || { echo "Error: this release archive is for $want, but this machine is $have."; exit 1; }
+    echo "== Using the release's prebuilt binaries ($want)"
+  fi
   if [[ -z "$BIN_SRC" ]]; then
     command -v go >/dev/null || { echo "Error: Go not found. Install Go, or set CLAUDEZILLA_BIN_DIR to prebuilt binaries."; exit 1; }
     BIN_SRC="$SRC/bin"

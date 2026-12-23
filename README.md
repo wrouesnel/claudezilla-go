@@ -1,5 +1,9 @@
 # claudezilla-go
 
+[![CI](https://github.com/wrouesnel/claudezilla-go/actions/workflows/ci.yml/badge.svg)](https://github.com/wrouesnel/claudezilla-go/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/wrouesnel/claudezilla-go)](https://github.com/wrouesnel/claudezilla-go/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
 > **A diverging fork.** claudezilla-go started from [Claudezilla](https://github.com/boot-industries/claudezilla)
 > v0.7.7 by Chris Lyons / boot.industries, and has since gone its own way: the native host and MCP
 > server are rewritten in Go, and the design is aimed at agents that run on a different machine
@@ -25,8 +29,8 @@ on another machine drive your Firefox only while you let them, or get a headless
 - **Settings an administrator can fix.** Firefox managed storage can preset and lock evaluate and
   private mode.
 - **Takeover protection.** The fork has its own extension ID and native host name, so an update to
-  upstream's listing can never replace it. There's no `update_url` in the source, and the XPI build
-  is reproducible.
+  upstream's listing can never replace it. There's no `update_url` in the source, the XPI build is
+  reproducible, and every GitHub release is rebuilt from its tag and checked file by file.
 - **No outbound traffic.** Fonts, the donation page and the Stripe handling are removed, and the CSP
   sets `connect-src 'none'`.
 - **Tighter trust boundaries:**
@@ -44,8 +48,25 @@ on another machine drive your Firefox only while you let them, or get a headless
 
 ## Install
 
-Needs Firefox 140+ from a deb or tarball (Snap and Flatpak builds restrict native messaging), plus
-Go 1.23+ to build. Set `CLAUDEZILLA_BIN_DIR` to use prebuilt binaries instead.
+Needs Firefox 140+ from a deb or tarball (Snap and Flatpak builds restrict native messaging).
+
+**From a release (no Go needed).** Download the archive for your platform from the
+[latest release](https://github.com/wrouesnel/claudezilla-go/releases/latest), check it against
+`SHA256SUMS`, unpack it and run the installer from inside:
+
+```sh
+sha256sum --ignore-missing -c SHA256SUMS          # macOS: shasum -a 256 --ignore-missing -c SHA256SUMS
+tar xzf claudezilla-go-<version>-linux-amd64.tar.gz
+cd claudezilla-go-<version>-linux-amd64
+install/install-desktop-host.sh                   # or install/install-agent-host.sh, as below
+```
+
+Each archive holds the prebuilt binaries, the installers and the signed add-on
+`claudezilla-go-<version>.xpi`; open that in Firefox to install it. Archives are for Linux and macOS
+on amd64 and arm64. The Windows zip has only the binaries, since there's no Windows installer yet.
+
+**From source.** The same installers, run from a clone, build the binaries with Go 1.23+. Set
+`CLAUDEZILLA_BIN_DIR` to use prebuilt binaries instead.
 
 **Agent host: a headless browser with full control**
 
@@ -71,7 +92,8 @@ it back to the old layout. With that layout the installer puts the manifest in
 `/usr/lib/mozilla/native-messaging-hosts` (and `/usr/lib64/…`) instead, and prints the `sudo`
 commands if it can't run them itself. That's needed once; upgrades don't change the manifest.
 
-Then install the XPI. Release Firefox needs it signed by Mozilla: `make sign` does that through
+Then install the XPI. A release archive includes the signed one. From source, release Firefox
+needs it signed by Mozilla: `make sign` does that through
 your addons.mozilla.org API key (`AMO_JWT_ISSUER`, `AMO_JWT_SECRET`), as an unlisted add-on that
 isn't published. Open the signed file in Firefox to install it. ESR, Developer Edition and Nightly
 can run the unsigned `make xpi` build with `xpinstall.signatures.required=false`.
@@ -169,7 +191,20 @@ make          # bin/claudezilla-host, bin/claudezilla-mcp
 make test     # go vet + go test, then node --test (extension and black-box MCP tests)
 make xpi      # reproducible dist/claudezilla-go@wrouesnel.github.io-<ver>.unsigned.xpi
 make dist     # static binaries for linux/darwin (amd64, arm64) and windows/amd64
+make release  # tests, signed XPI, release archives and SHA256SUMS in dist/release/<version>/
 ```
+
+**Releases.** Bump the version (see `CLAUDE.md`), add a `## v<version>` section to `CHANGELOG.md`
+(it becomes the release notes) and commit. Then:
+
+```sh
+make release                                   # needs AMO_JWT_ISSUER/AMO_JWT_SECRET the first time
+scripts/release.py publish <version>           # tags v<version>, pushes it, creates a draft release
+```
+
+Publishing the draft starts the **Verify release** workflow, which rebuilds every archive from the
+tag with the Go version recorded in the release and compares them file by file. Anyone can do the
+same with `scripts/release.py verify <downloaded-assets-dir>` in a checkout of the tag.
 
 The tool definitions are data, in `internal/mcp/catalog/` (`tools.json`, `instructions.txt`). The
 extension is still upstream's JavaScript, with the changes listed above. Windows binaries build, but

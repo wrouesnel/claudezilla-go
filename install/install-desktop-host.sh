@@ -35,12 +35,16 @@ fi
 
 run_post_install_hooks
 
+NEXT_XPI="install the signed $EXT_ID XPI in Firefox and restart it."
+if [[ -f "$SRC/claudezilla-go-$VERSION.xpi" ]]; then
+  NEXT_XPI="open $SRC/claudezilla-go-$VERSION.xpi in Firefox (signed) and restart it."
+fi
 cat <<MSG
 
 Installed claudezilla-go $VERSION ($DEST)
 Native messaging manifest: $NM_DIR/$NM_NAME.json
 
-Next: install the signed $EXT_ID XPI in Firefox and restart it.
+Next: $NEXT_XPI
 When the extension connects, the host creates claudezilla.sock and
 claudezilla-auth.token in \${XDG_RUNTIME_DIR:-~/.claudezilla} (0600).
 Note: Snap and Flatpak Firefox restrict native messaging; use a deb/tarball Firefox.

@@ -15,7 +15,9 @@ internal/client       socket client, on-demand browser start, idle-agent reaper
 internal/mcp          JSON-RPC/MCP server; catalog/ holds tools.json, gateway.json, instructions.txt
 internal/nativemsg    4-byte LE length + JSON framing
 install/              install-agent-host.sh (headless ESR, full control), install-desktop-host.sh, lib.sh
-scripts/              build-xpi.py (reproducible XPI), claudezilla-remote-bridge (socket forward)
+scripts/              build-xpi.py (reproducible XPI), sign-xpi.py (AMO, unlisted), release.py
+                      (release archives: build/verify/publish), claudezilla-remote-bridge (socket forward)
+.github/workflows/    ci.yml (gofmt, tests on Go 1.23 + stable, cross-compile), verify-release.yml
 plugin/               Claude Code plugin: Stop hook for focus loops (bash + nc + jq), skill
 tests/                node --test: extension unit tests, and black-box tests of bin/claudezilla-mcp
 ```
@@ -30,9 +32,19 @@ make test    # go vet, go test ./..., then node --test (needs bin/ from `make`)
 make xpi     # dist/claudezilla-go@wrouesnel.github.io-<ver>.unsigned.xpi
 ```
 
-The version lives in `extension/manifest.json`, `internal/version/version.go`, `package.json` and
-the popup label; `TestVersionMatchesManifest` checks the first two. Bump the fourth component for
-each release.
+The version lives in `extension/manifest.json`, `internal/version/version.go`, `package.json`,
+the popup label and CHANGELOG's "Current Version"; `TestVersionMatchesManifest` checks the first
+two. Bump the fourth component for each release.
+
+## Releases
+
+`make release` runs the tests, signs the XPI with Mozilla if `dist/` has no signed copy of this
+version yet (AMO allows each version once), and builds `dist/release/<ver>/` from the committed
+tree with `scripts/release.py build`. `scripts/release.py publish <ver>` tags the build commit as
+`v<ver>`, pushes the tag and creates a draft GitHub release whose notes are CHANGELOG's
+`## v<ver>` section. Publishing it runs `verify-release.yml`, which rebuilds from the tag and
+compares every archive (`verify` reuses `build`'s code, with the Go version recorded in each
+archive's `RELEASE` file). Pin GitHub Actions to commit SHAs.
 
 ## Identity
 
